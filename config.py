@@ -1,14 +1,15 @@
+import os
 class Config:
-    # Shared defaults go here
     DATABASE_PATH = "database.db"
     DEBUG = False
+    JWT_SECRET = None  # will be overridden by env in subclasses
 
 
 class DevelopmentConfig(Config):
-    DATABASE_PATH = "dev.db"
-    DEBUG = True
-
-
+    DATABASE_PATH = os.getenv("DATABASE_PATH", "dev.db")
+    DEBUG = os.getenv("DEBUG", "1") == "1"
+    JWT_SECRET = os.getenv("JWT_SECRET")
+    
 class TestingConfig(Config):
     DATABASE_PATH = "test.db"
     DEBUG = False

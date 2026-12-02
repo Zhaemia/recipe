@@ -1,4 +1,4 @@
-from flask import Flask, g, request, jsonify
+from flask import Flask, g, request, jsonify, current_app
 from db import get_db, close_db
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
@@ -9,11 +9,9 @@ import os, jwt
 
 load_dotenv()
 
-JWT_SECRET = os.getenv("JWT_SECRET")
 def create_app(config_name):
     app = Flask(__name__)
 
-    
     configs = {
         "production": ProductionConfig,
         'development': DevelopmentConfig,
@@ -23,6 +21,8 @@ def create_app(config_name):
     configuration = configs[config_name]
     app.config.from_object(configuration)
 
+    if not app.config.get("JWT_SECRET"):
+        raise RuntimeError("JWT_SECRET is required but missing. Set it in your environment or .env file.")
     @app.teardown_appcontext
     def teardown_db(exception):
         close_db()
@@ -118,8 +118,7 @@ def create_app(config_name):
             "username": user["username"],
             "exp": datetime.now(timezone.utc) + timedelta(hours=1),
         }
-
-        token = jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+        token = jwt.encode(payload, current_app.config["JWT_SECRET"], algorithm="HS256")
 
         return jsonify({"token": token}), 200
 
@@ -136,12 +135,16 @@ def create_app(config_name):
         token = auth_header.removeprefix("Bearer ").strip()
 
         # 2) Verify the JWT
+                # 2) Verify the JWT
         try:
-            claims = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
+            claims = jwt.decode(
+                token,
+                current_app.config["JWT_SECRET"],
+                algorithms=["HS256"],
+            )
         except InvalidTokenError:
             # Covers bad signature, malformed token, expired token, etc.
             return jsonify({"error": "invalid or expired token"}), 401
-
         # 3) Get the authenticated user id from verified claims
         user_id_str = claims.get("sub")
         if user_id_str is None:
