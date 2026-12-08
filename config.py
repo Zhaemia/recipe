@@ -13,6 +13,7 @@ class DevelopmentConfig(Config):
 class TestingConfig(Config):
     DATABASE_PATH = "test.db"
     DEBUG = False
+    JWT_SECRET = os.getenv("JWT_SECRET")
 
 
 class ProductionConfig(Config):
