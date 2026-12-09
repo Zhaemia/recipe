@@ -5,10 +5,10 @@ from dotenv import load_dotenv
 from datetime import datetime, timedelta, timezone
 from jwt import InvalidTokenError
 from config import DevelopmentConfig, TestingConfig, ProductionConfig
-import os, jwt
 from app.routes.auth import auth_bp
 from app.routes.recipes import recipes_bp
-
+from app.extensions import db
+import os, jwt
 
 load_dotenv()
 
@@ -25,6 +25,12 @@ def create_app(config_name):
     app.config.from_object(configuration)
     app.register_blueprint(auth_bp)
     app.register_blueprint(recipes_bp)
+
+    db_path = os.path.join(app.instance_path, 
+                           app.config["DATABASE_FILENAME"])
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + db_path
+
+    db.init_app(app)
 
     if not app.config.get("JWT_SECRET"):
         raise RuntimeError("JWT_SECRET is required but missing. Set it in your environment or .env file.")
